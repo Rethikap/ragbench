@@ -1,5 +1,7 @@
 # RAGBench
 
+[![Evals](https://github.com/Rethikap/ragbench/actions/workflows/evals.yml/badge.svg)](https://github.com/Rethikap/ragbench/actions/workflows/evals.yml)
+
 **Which RAG design choices actually matter for question answering over scientific papers?**
 
 RAGBench is the experiment behind my MSc thesis at ECE Paris. It compares two chunking strategies, two embedding models, and reranking on or off, in all 8 combinations, on 100 open-access Alzheimer's biomarker papers. Every configuration gets the same 2,000-token context budget, so no setup wins just by showing the model more text.
@@ -74,9 +76,22 @@ pytest
 # Rebuild the judge report from the saved results, including the human check
 python -m ragbench.cli report judge --config configs/base.yaml \
   --calibration runs/562c4bb23747/calibration_scores.csv
+
+# Check the saved results against the baseline, as CI does
+python -m ragbench.cli gate --config configs/base.yaml
 ```
 
 Indexing, retrieval and generation need a GPU. The steps I used on Kaggle's free tier are in [docs/kaggle.md](docs/kaggle.md).
+
+## Automated evaluation checks
+
+GitHub Actions runs the tests and an evaluation gate on every push and pull request. The gate fails if:
+
+- **The prompt or settings changed without new scores.** The prompt is part of the run id, so an edited prompt has no results until it is re-scored.
+- **The saved results don't hold together.** Every answer must be judged twice, every judgement must match the answer it scored, and the published report must match the raw judgements.
+- **Quality dropped.** No configuration may fall more than 0.10 in evidence coverage or correct-answer rate, or 0.25 in faithfulness, below the baseline run.
+
+CI doesn't regenerate answers, because that needs a GPU. With 20 questions, the gate catches obvious breakage; it is not a significance test. The limits are in [configs/gate.yaml](configs/gate.yaml).
 
 ## Repository layout
 

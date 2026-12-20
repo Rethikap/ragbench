@@ -1,0 +1,21 @@
+# The regression gate: what CI compares a scored run against, and how far a
+# metric may fall before the check fails.
+#
+# Kept out of base.yaml for the same reason stats.yaml is. base.yaml reaches the
+# run id, and changing a CI tolerance must not orphan a judged run.
+gate:
+  # The scored run every later run is compared with. Move it deliberately, in
+  # its own commit, when a better run should become the new reference. Quoted,
+  # because YAML reads an unquoted all-digit id as a number.
+  baseline_run: "562c4bb23747"
+
+  # Largest allowed fall in each configuration's mean, in the metric's own units.
+  #
+  # With 20 questions, one question is 0.05 of the correct rate, so 0.10 allows
+  # two to flip. This is a tripwire for obvious breakage, NOT a significance
+  # test: passing does not show that two runs are equivalent. Comparisons that
+  # support a claim belong in `ragbench report stats`.
+  max_drop:
+    span_coverage: 0.10
+    correct_rate: 0.10
+    faithfulness: 0.25

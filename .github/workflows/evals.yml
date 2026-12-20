@@ -1,0 +1,44 @@
+name: Evals
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  evals:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+          cache-dependency-path: pyproject.toml
+
+      # The CPU build first, so pip does not pull several GB of CUDA libraries.
+      - name: Install
+        run: |
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -e ".[analysis,dev]"
+
+      - name: Lint
+        run: ruff check src tests
+
+      - name: Tests
+        run: pytest
+
+      # `shell: bash` turns on pipefail, so a failed gate is not hidden by tee.
+      - name: Evaluation gate
+        shell: bash
+        run: python -m ragbench.cli gate --config configs/base.yaml | tee -a "$GITHUB_STEP_SUMMARY"
