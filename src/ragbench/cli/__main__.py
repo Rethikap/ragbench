@@ -27,6 +27,7 @@ from ..config import (
 )
 from . import (
     chunk_cmd,
+    gate_cmd,
     generate_cmd,
     gold_cmd,
     index_cmd,
@@ -49,10 +50,12 @@ STAGES: tuple[str, ...] = (
 #: Subcommands that are not pipeline stages. The gold set is an *input* to
 #: `retrieve`, built once and frozen like the corpus manifest; listing it in
 #: STAGES would imply it is rebuilt per run, which is what freezing prevents.
-EXTRA_COMMANDS: tuple[str, ...] = ("gold",)
+#: The gate only reads finished runs, so it is not a stage either.
+EXTRA_COMMANDS: tuple[str, ...] = ("gold", "gate")
 
 COMMAND_HELP: dict[str, str] = {
     "gold": "build and freeze the character-span gold set used to score retrieval",
+    "gate": "check the committed run is complete and no worse than the baseline",
 }
 
 STAGE_HELP: dict[str, str] = {
@@ -82,6 +85,7 @@ HANDLERS["retrieve"] = retrieve_cmd.run
 HANDLERS["generate"] = generate_cmd.run
 HANDLERS["judge"] = judge_cmd.run
 HANDLERS["gold"] = gold_cmd.run
+HANDLERS["gate"] = gate_cmd.run
 
 #: Extra options registered per stage, beyond the common ones.
 STAGE_OPTIONS: dict[str, Callable[[argparse.ArgumentParser], None]] = {
@@ -93,6 +97,7 @@ STAGE_OPTIONS: dict[str, Callable[[argparse.ArgumentParser], None]] = {
     "judge": judge_cmd.add_options,
     "report": report_cmd.add_options,
     "gold": gold_cmd.add_options,
+    "gate": gate_cmd.add_options,
 }
 
 
