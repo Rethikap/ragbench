@@ -30,6 +30,7 @@ from . import (
     gate_cmd,
     generate_cmd,
     gold_cmd,
+    hybrid_cmd,
     index_cmd,
     ingest_cmd,
     judge_cmd,
@@ -50,12 +51,14 @@ STAGES: tuple[str, ...] = (
 #: Subcommands that are not pipeline stages. The gold set is an *input* to
 #: `retrieve`, built once and frozen like the corpus manifest; listing it in
 #: STAGES would imply it is rebuilt per run, which is what freezing prevents.
-#: The gate only reads finished runs, so it is not a stage either.
-EXTRA_COMMANDS: tuple[str, ...] = ("gold", "gate")
+#: The gate only reads finished runs, so it is not a stage either. `hybrid` is a
+#: follow-up study outside the factorial.
+EXTRA_COMMANDS: tuple[str, ...] = ("gold", "gate", "hybrid")
 
 COMMAND_HELP: dict[str, str] = {
     "gold": "build and freeze the character-span gold set used to score retrieval",
     "gate": "check the committed run is complete and no worse than the baseline",
+    "hybrid": "compare dense, BM25 and hybrid search on the frozen questions",
 }
 
 STAGE_HELP: dict[str, str] = {
@@ -86,6 +89,7 @@ HANDLERS["generate"] = generate_cmd.run
 HANDLERS["judge"] = judge_cmd.run
 HANDLERS["gold"] = gold_cmd.run
 HANDLERS["gate"] = gate_cmd.run
+HANDLERS["hybrid"] = hybrid_cmd.run
 
 #: Extra options registered per stage, beyond the common ones.
 STAGE_OPTIONS: dict[str, Callable[[argparse.ArgumentParser], None]] = {
@@ -98,6 +102,7 @@ STAGE_OPTIONS: dict[str, Callable[[argparse.ArgumentParser], None]] = {
     "report": report_cmd.add_options,
     "gold": gold_cmd.add_options,
     "gate": gate_cmd.add_options,
+    "hybrid": hybrid_cmd.add_options,
 }
 
 

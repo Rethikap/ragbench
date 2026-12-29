@@ -39,6 +39,32 @@ RAGBench is the experiment behind my MSc thesis at ECE Paris. It compares two ch
 | Generation | Qwen2.5-7B-Instruct (AWQ) at temperature 0 |
 | Judging | `gpt-oss-120b`, two passes over each of 160 answers |
 
+## Follow-up: is keyword search enough?
+
+The thesis compared two embedding models but never asked whether vectors were needed at all. `ragbench hybrid` runs dense search, BM25 keyword search, and both merged with reciprocal rank fusion, on the same frozen papers, questions and 2,000-token budget.
+
+First result, BM25 alone against the thesis BGE runs:
+
+| Search | Chunking | Reranking | Evidence coverage | nDCG@10 |
+|---|---|---|---:|---:|
+| BGE (thesis) | fixed | off | 0.80 | 0.70 |
+| BGE (thesis) | recursive | off | 0.75 | 0.63 |
+| **BM25** | fixed | off | **0.93** | **0.89** |
+| **BM25** | recursive | off | **0.95** | **0.86** |
+
+BM25 needs no model and answers in under a millisecond. Before reading too much into it:
+
+- **The questions favour keyword search.** They were drafted from the passages, and on average about half of each question's distinctive words appear verbatim in its evidence. Real users paraphrase more.
+- **It is exploratory.** 20 questions, added after the thesis results were known. BM25 beat unreranked BGE on 6 questions for coverage and lost on 1.
+- **Against reranked BGE the gap mostly closes** (+0.06 coverage, 95% CI -0.04 to +0.16).
+
+BM25 and fusion settings are textbook defaults, fixed in advance and not tuned. The study has its own config and output directory, so the thesis run is unchanged.
+
+```bash
+python -m ragbench.cli hybrid --config configs/base.yaml                             # all modes
+python -m ragbench.cli hybrid --config configs/base.yaml --mode bm25 --rerank off    # no model needed
+```
+
 ## Design decisions
 
 1. **Fix the token budget, not the number of chunks.** Retrieving the same number of chunks would give larger chunks more context and confuse chunk size with context size.
@@ -53,6 +79,7 @@ I built this project with Claude as a coding assistant, and the commit history s
 
 - **Claude helped with** writing code and tests, and drafted the candidate questions.
 - **I was responsible for** the research questions and the experimental design, and for checking the evaluation data. I verified all 20 final questions against their source papers. Of the 69 drafted questions, 49 were rejected.
+- **The hybrid search follow-up** was also written with Claude, after the thesis.
 - **The judge is a different model** from the generator, so no model graded its own answers.
 
 ## Limitations
