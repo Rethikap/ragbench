@@ -43,20 +43,32 @@ RAGBench is the experiment behind my MSc thesis at ECE Paris. It compares two ch
 
 The thesis compared two embedding models but never asked whether vectors were needed at all. `ragbench hybrid` runs dense search, BM25 keyword search, and both merged with reciprocal rank fusion, on the same frozen papers, questions and 2,000-token budget.
 
-First result, BM25 alone against the thesis BGE runs:
+| Search | Chunking | Reranking | Evidence coverage | nDCG@10 | Median time per question |
+|---|---|---|---:|---:|---:|
+| Dense (BGE) | fixed | off | 0.80 | 0.70 | 57 ms |
+| Dense (BGE) | fixed | on | 0.82 | 0.79 | 17.8 s |
+| Dense (BGE) | recursive | off | 0.75 | 0.63 | 56 ms |
+| Dense (BGE) | recursive | on | 0.95 | 0.86 | 19.0 s |
+| **BM25** | fixed | off | **0.93** | **0.89** | **0.2 ms** |
+| BM25 | fixed | on | 0.87 | 0.84 | 18.2 s |
+| **BM25** | recursive | off | **0.95** | **0.86** | **0.3 ms** |
+| BM25 | recursive | on | 0.95 | 0.86 | 20.3 s |
+| Hybrid | fixed | off | 0.86 | 0.77 | 73 ms |
+| Hybrid | fixed | on | 0.87 | 0.84 | 19.2 s |
+| Hybrid | recursive | off | 0.90 | 0.78 | 86 ms |
+| Hybrid | recursive | on | 0.95 | 0.86 | 19.1 s |
 
-| Search | Chunking | Reranking | Evidence coverage | nDCG@10 |
-|---|---|---|---:|---:|
-| BGE (thesis) | fixed | off | 0.80 | 0.70 |
-| BGE (thesis) | recursive | off | 0.75 | 0.63 |
-| **BM25** | fixed | off | **0.93** | **0.89** |
-| **BM25** | recursive | off | **0.95** | **0.86** |
+Times are search plus reranking on a laptop CPU. The thesis reranked on a GPU, which is far faster.
 
-BM25 needs no model and answers in under a millisecond. Before reading too much into it:
+- **BM25 alone matched the best dense setup.** With recursive chunks both reach 0.95 coverage, but BM25 needs no model.
+- **Merging helped dense search and did not improve BM25.** Hybrid beat dense by 0.065 coverage (95% CI +0.015 to +0.117), better on 5 questions and worse on none. It scored 0.031 below BM25 alone (95% CI -0.075 to +0.006).
+- **Reranking did not help BM25.** With fixed chunks it lowered coverage from 0.93 to 0.87.
+- **The dense arm reproduces the thesis run exactly,** with the same chunks in the same order for all 20 questions in all four setups.
 
-- **The questions favour keyword search.** They were drafted from the passages, and on average about half of each question's distinctive words appear verbatim in its evidence. Real users paraphrase more.
-- **It is exploratory.** 20 questions, added after the thesis results were known. BM25 beat unreranked BGE on 6 questions for coverage and lost on 1.
-- **Against reranked BGE the gap mostly closes** (+0.06 coverage, 95% CI -0.04 to +0.16).
+Before reading too much into it:
+
+- **None of these differences is significant** after correcting for six comparisons (smallest Holm p = 0.059). 20 questions is a small sample, and this study was added after the thesis results were known.
+- **The questions favour keyword search.** They were drafted from the passages, and on average about half of each question's distinctive words appear verbatim in its evidence. Real users paraphrase more, so a paraphrased question set is the next test.
 
 BM25 and fusion settings are textbook defaults, fixed in advance and not tuned. The study has its own config and output directory, so the thesis run is unchanged.
 
