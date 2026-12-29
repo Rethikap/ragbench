@@ -1,0 +1,18 @@
+# The hybrid search follow-up. NOT part of the frozen 2x2x2 factorial.
+#
+# This file is read only by `ragbench hybrid`. It never reaches resolve_config,
+# so adding or editing it cannot move the thesis run id (562c4bb23747).
+hybrid:
+  study: hybrid-v1
+  # dense  = the thesis retriever, unchanged
+  # bm25   = keyword search only
+  # hybrid = both lists merged with reciprocal rank fusion
+  modes: [dense, bm25, hybrid]
+  # One embedder. BGE beat SPECTER2 on both primary metrics in the thesis run.
+  embedding: bge
+  # Textbook defaults, fixed before looking at any result. With 20 questions
+  # there is no spare data to tune on, so they are not tuned.
+  bm25:
+    k1: 1.2
+    b: 0.75
+  rrf_k: 60
